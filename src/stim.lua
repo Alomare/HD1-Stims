@@ -282,12 +282,18 @@ local function clear_statuses(unit)
 	end
 end
 
+-- Whether a stim turns infinite stamina on, and so off again at the end of the boost. Already on from the
+-- game (a perk sets it at spawn, settings/perk_settings.lua), it stays the game's.
+function M.takes_stamina(held, character)
+	return not held and not (character and character.infinite_stamina)
+end
+
 local function stab(st, unit, o)
 	if not stock.take(o.stock) then return end
 	o.used = o.used + 1
 	S.boosts[unit] = M.BOOST
 	S.since[unit] = 0
-	if not S.stamina_on[unit] then
+	if M.takes_stamina(S.stamina_on[unit], api.game.master(unit, "character")) then
 		api.game.command(unit, "character", "infinite_stamina", true)
 		S.stamina_on[unit] = true
 	end

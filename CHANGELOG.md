@@ -2,6 +2,10 @@
 
 New, changed, fixed or removed features, one line each, brief and direct. The section for a release becomes the release notes.
 
+## Next
+
+- Fixed: With the stamina perk, stamina no longer drains again after a stim ends.
+
 ## 1.0.0
 
 - New: Status effect immunity option, on by default: while a stim lasts, the Helldiver takes no fire, poison, stun, slow or confusion, and the stim clears the ones already on. Slows from water, snow and carried objectives stay.

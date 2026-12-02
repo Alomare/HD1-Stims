@@ -143,6 +143,13 @@ test("volume scales samples and keeps the header", function()
 	near(sound.gain(1), sound.GAIN)
 end)
 
+test("a stim leaves the infinite stamina of a perk alone", function()
+	eq(stim.takes_stamina(nil, { infinite_stamina = false }), true)
+	eq(stim.takes_stamina(nil, {}), true)
+	eq(stim.takes_stamina(nil, { infinite_stamina = true }), false, "perk")
+	eq(stim.takes_stamina(true, { infinite_stamina = true }), false, "held already")
+end)
+
 test("the manifest lists every module", function()
 	local f = assert(io.open("obsidian.json", "r"))
 	local manifest = f:read("*a")
