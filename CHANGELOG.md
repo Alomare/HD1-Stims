@@ -2,9 +2,10 @@
 
 New, changed, fixed or removed features, one line each, brief and direct. The section for a release becomes the release notes.
 
-## Next
+## 1.0.1
 
 - Fixed: With the stamina perk, stamina no longer drains again after a stim ends.
+- Fixed: The charges of the syringe on the loadout card are all the same height, for every maximum of stims.
 
 ## 1.0.0
 

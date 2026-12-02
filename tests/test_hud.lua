@@ -19,6 +19,15 @@ test("each maximum has its own syringe with that many charges inside the texture
 	eq(hud.syringe(9), layout[4], "a maximum past 4 takes the four")
 end)
 
+test("the charges of a syringe are all of one height", function()
+	for n = 2, 4 do
+		local s = layout[n].segments
+		for i = 2, n do
+			near(s[i][2] - s[i][1], s[1][2] - s[1][1], 1.5 / 256, n .. ": charge " .. i)
+		end
+	end
+end)
+
 test("charges grey out from the top, one per stim used", function()
 	local lit = function(count, max)
 		local out = {}

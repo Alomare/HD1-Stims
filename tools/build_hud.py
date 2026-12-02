@@ -5,9 +5,7 @@ Usage: python tools/build_hud.py [perk icon]
 
 The syringe is the game's Adrenaline perk icon (perk_adrenaline_01, read from the game through Minediver;
 Mods/_assets/perk_icons holds a copy) made one solid shape: every pixel the icon covers, holes filled,
-turned upright with the needle at the top. It is cut into SEGMENTS charges by clear lines (the tip, the
-barrel in two, the end), one
-per stim, and the rows of each cell are written to res/hud_layout.lua for src/hud.lua, which draws each
+turned upright with the needle at the top. It is cut into charges of equal height by clear lines, one per stim, and the rows of each cell are written to res/hud_layout.lua for src/hud.lua, which draws each
 cell as its own band of the texture.
 
 The boost edge (stims_edge) is the edges of the screen, white, stretched over the window.
@@ -190,28 +188,19 @@ def material(sprites):
     return struct.pack("<II", MATERIAL_VERSION, len(records)) + b"".join(r for _, r in records)
 
 
-def cut(alpha, b0, b1, n, gap):
-    """The syringe in n charges, top first, and the alpha with a clear line of `gap` rows between two (taken
-    out of the barrel): 4 the tip, the barrel in two, the end; 3 the tip, the upper barrel, the lower barrel
-    with the end; 2 the tip,
-    then the barrel and the end; 1 the whole syringe."""
+def cut(alpha, n, gap):
+    """The syringe in n charges of equal height, top first, and the alpha with a clear line of `gap` rows
+    between two."""
     h = alpha.shape[0]
-    mid = (b0 + b1) // 2
-    third = (b0 + gap + h) // 2  # the middle of what lies under the tip, for two even charges there
-    # Each cut: (last row of the charge above, first row of the charge below).
-    cuts = {
-        4: [(b0 - 1, b0 + gap), (mid - gap // 2 - 1, mid + (gap + 1) // 2), (b1 - gap, b1 + 1)],
-        3: [(b0 - 1, b0 + gap), (third - gap // 2 - 1, third + (gap + 1) // 2)],
-        2: [(b0 - 1, b0 + gap)],
-        1: [],
-    }[n]
+    size = (h - (n - 1) * gap) / n
     a = alpha.copy()
-    segments, top = [], 0
-    for last, first in cuts:
-        a[last + 1:first, :] = 0
+    segments = []
+    for i in range(n):
+        top = int(round(i * (size + gap)))
+        last = int(round(i * (size + gap) + size)) - 1
         segments.append((top, last))
-        top = first
-    segments.append((top, h - 1))
+        if i < n - 1:
+            a[last + 1:int(round((i + 1) * (size + gap))), :] = 0
     return a, segments
 
 
@@ -232,7 +221,7 @@ def main():
     ]
     sprites, previews = [], []
     for n in range(1, SEGMENTS + 1):
-        a, segments = cut(alpha, b0, b1, n, gap)
+        a, segments = cut(alpha, n, gap)
         rgba = np.dstack([np.full((h, w, 3), 255, np.uint8), (a * 255 + 0.5).astype(np.uint8)])
         image = Image.fromarray(rgba, "RGBA")
         sprite = f"{SPRITE}{n}"

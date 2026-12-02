@@ -1,5 +1,5 @@
 -- The syringe on each player's loadout card, right of the weapon, in one charge per stim the Helldiver can
--- carry (four: the tip, two barrel cells, the end): the first stim used greys out the top charge. Charges still
+-- carry, all of equal height: the first stim used greys out the top charge. Charges still
 -- carried are white, as the game draws grenades.
 --
 -- A gui draws only the materials it was made with, so the mod's material (res/hud.material, in the boot
