@@ -4,7 +4,7 @@ gui material that names it.
 Usage: python tools/build_hud.py [perk icon]
 
 The syringe is the game's Adrenaline perk icon (perk_adrenaline_01, read from the game through Minediver;
-Mods/_assets/perk_icons holds a copy) made one solid shape: every pixel the icon covers, holes filled,
+Modding/_assets/perk_icons holds a copy) made one solid shape: every pixel the icon covers, holes filled,
 turned upright with the needle at the top. It is cut into charges of equal height by clear lines, one per stim, and the rows of each cell are written to res/hud_layout.lua for src/hud.lua, which draws each
 cell as its own band of the texture.
 
@@ -31,7 +31,7 @@ SPRITE = "stims_syringe"
 EDGE = "stims_edge"
 MATERIAL_VERSION = 10
 TEMPLATE, DIFFUSE_MAP, VARIABLE = 0xba25de35, 0x3aa8b87e, 0x46f80ade
-ICON = ROOT.parent.parent / "_assets" / "perk_icons" / "perk_adrenaline_01.png"
+ICON = ROOT.parents[2] / "_assets" / "perk_icons" / "perk_adrenaline_01.png"
 SEGMENTS = 4
 HEIGHT = 256   # texture height in pixels; the width follows the shape, rounded up to a multiple of 4
 GAP = 0.035    # clear line between two cells, as a share of the texture height
