@@ -2,6 +2,15 @@
 
 New, changed, fixed or removed features, one line each, brief and direct. The section for a release becomes the release notes.
 
+## Next
+
+- New: Controllers can stim, with D-pad Up by default. Every local player stims with the controller they play on, and the button can be changed in the options.
+- New: The options are translated to Brazilian Portuguese, Simplified Chinese, French, Spanish and Russian.
+- Changed: The stim motion has more steps: the fist draws back, the hit knocks the head and shoulders aside, the thumb pushes the plunger, and the arm eases back down.
+- Changed: The stim sound follows the SFX volume of the game.
+- Fixed: "Out of stims!" shows every character in Chinese.
+- Removed: Stim sound volume option.
+
 ## 1.0.1
 
 - Fixed: With the stamina perk, stamina no longer drains again after a stim ends.

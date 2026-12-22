@@ -1,10 +1,14 @@
 -- The stim motion, in the user's drawing: the left upper arm comes out level to the side with the
 -- forearm up and the fist raised, back of the hand forward (the arm at 90 degrees); the forearm folds in
--- so the fist stabs the left side of the neck, the elbow staying out; the arm goes back to the raised
--- fist, then down to the game's pose. The game has no such animation, so the bones of the left arm are set
--- on top of whatever the game plays, just before World.update_scene of the game world (the bones then
--- hold the animation of this frame; a turn set later isn't drawn, as Eyes of Liberty found for its aim
--- pose). Every machine poses every Helldiver it shows, so other players see it too (late by the lobby).
+-- so the fist stabs the left side of the neck, the elbow staying out; the arm goes from there down to the
+-- game's pose. Around it the body plays along: the head tilts away to bare the neck and the fist draws
+-- back before the stab, the hit knocks the head and the shoulders over and dips the gun hand, the fist
+-- settles and pushes the plunger, comes off the neck, and the body straightens up (CURVES). The game has
+-- no such animation, so the bones are turned on top of whatever the game plays, just before
+-- World.update_scene of the game world (the bones then hold the animation of this frame; a turn set later
+-- isn't drawn, as Eyes of Liberty found for its aim pose), and given back right after it: the game's code
+-- never reads the pose, so shots fired meanwhile leave the gun as without a stim. Every machine poses
+-- every Helldiver it shows, so other players see it too (late by the lobby).
 --
 -- Bones (checked in game, 2026-11-21): l_shoulder -> l_elbow (0.255 m) -> l_wrist (0.281 m), each bone
 -- along its local +x; the thumb root sits at local (0.049, -0.039, -0.051) of the wrist; fingers are
@@ -15,13 +19,16 @@ local M = {}
 
 local function g(name) return rawget(_G, name) end
 
--- Timeline in seconds: the arm eases up to the raised fist (to RAISE), stabs in fast and even (to STAB,
--- where the stim takes effect unless the motion was cut short before), holds a moment (to RELEASE), then
--- goes from the stab straight back to the game's pose (to LENGTH).
-M.RAISE = 0.40
+-- Timeline in seconds: the fist is up at RAISE and drawn back at WIND, the stim takes effect at STAB (unless
+-- the motion was cut short before), the plunger is down at PRESS, the fist leaves the neck at RELEASE, and
+-- the last of the arm is back in the game's pose at LENGTH.
+M.RAISE = 0.30
+M.WIND = 0.41
 M.STAB = 0.50
-M.RELEASE = 0.62
-M.LENGTH = 0.95
+M.PRESS = 0.66
+M.RELEASE = 0.73
+M.LENGTH = 1.05
+M.FREE = 0.80    -- the Helldiver moves at full speed again (src/stim.lua), the arm on the way down
 M.OUT = 0.18     -- blend back to the game's pose when cut short
 
 -- Directions in the Helldiver's axes (x right, y forward, z up). The upper arm points ELBOW from the
@@ -48,33 +55,67 @@ local function smooth(x)
 	return x * x * (3 - 2 * x)
 end
 
--- How far the arm is in the stim pose (0 to 1) and how far into the jab, at time t of the motion.
-function M.weights(t)
-	local w
-	if t < M.RAISE then w = smooth(t / M.RAISE)
-	elseif t < M.RELEASE then w = 1
-	else w = 1 - smooth((t - M.RELEASE) / (M.LENGTH - M.RELEASE)) end
-	local j = 0
-	if t >= M.STAB then j = 1
-	elseif t > M.RAISE then j = (t - M.RAISE) / (M.STAB - M.RAISE) end
-	return w, j
+-- How each part moves: keys { time, value, ease into it }, the value held before the first and after the
+-- last. Eases: s (smooth, the default), i (gathers speed), o (starts at full speed and lands softly).
+-- upper, fore and hand: how far that part of the arm is in the stim pose, the forearm and the hand trailing
+-- the upper arm. jab: from the raised fist (0) to the neck (1), past either end while drawn back or pushed in.
+-- The rest are degrees on top of the game's pose: twist (to the left), lean (to the right) and bow (back) of
+-- the torso; turn, tilt and nod, the same of the head; off, the gun arm; thumb, on the plunger.
+M.CURVES = {
+	upper = { { 0, 0 }, { 0.26, 1 }, { 0.75, 1 }, { 0.98, 0 } },
+	fore = { { 0.03, 0 }, { M.RAISE, 1 }, { M.RELEASE, 1 }, { 1.02, 0 } },
+	hand = { { 0.05, 0 }, { 0.33, 1 }, { M.RELEASE, 1 }, { M.LENGTH, 0 } },
+	jab = { { 0.28, 0 }, { M.WIND, -0.22 }, { M.STAB, 1, "i" }, { 0.53, 1.08, "o" }, { 0.58, 0.97 }, { 0.61, 0.97 },
+		{ M.PRESS, 1.05 }, { M.RELEASE, 1.02 }, { 0.80, 0.62, "o" }, { M.LENGTH, 0.3 } },
+	twist = { { 0.15, 0 }, { M.WIND, 7 }, { M.STAB, 1, "i" }, { 0.55, -9, "o" }, { 0.70, -6 }, { 1.0, 0 } },
+	lean = { { 0.10, 0 }, { M.WIND, -3 }, { M.STAB, 0, "i" }, { 0.55, 6, "o" }, { 0.70, 4 }, { 1.0, 0 } },
+	bow = { { 0.05, 0 }, { M.WIND, 3 }, { M.STAB, 0, "i" }, { 0.55, -9, "o" }, { 0.70, -6 }, { 0.87, 2 }, { M.LENGTH, 0 } },
+	turn = { { 0.10, 0 }, { M.WIND, -12 }, { M.STAB, -12 }, { 0.55, -18, "o" }, { 0.72, -10 }, { 1.0, 0 } },
+	tilt = { { 0.10, 0 }, { M.WIND, 10 }, { M.STAB, 10 }, { 0.54, 20, "o" }, { 0.62, 14 }, { 0.72, 13 }, { 0.88, -2 }, { M.LENGTH, 0 } },
+	nod = { { M.STAB, 0 }, { 0.55, -10, "o" }, { 0.64, -5 }, { 0.72, -5 }, { 0.87, 6 }, { M.LENGTH, 0 } },
+	off = { { M.STAB, 0 }, { 0.55, -10, "o" }, { 0.70, -4 }, { 1.0, 0 } },
+	thumb = { { 0.20, 0 }, { M.WIND, -30 }, { 0.60, -30 }, { M.PRESS, 25, "o" }, { M.RELEASE, 25 }, { 0.90, 0 } },
+}
+
+local EASE = {
+	s = smooth,
+	i = function(x) return x * x end,
+	o = function(x) return 1 - (1 - x) * (1 - x) end,
+}
+
+function M.at(keys, t)
+	local last = keys[1]
+	if t <= last[1] then return last[2] end
+	for i = 2, #keys do
+		local k = keys[i]
+		if t < k[1] then
+			return last[2] + (k[2] - last[2]) * EASE[k[3] or "s"]((t - last[1]) / (k[1] - last[1]))
+		end
+		last = k
+	end
+	return last[2]
 end
 
--- A motion: { t = seconds in }, cut short with M.cancel. Answers the weights now, or nil when over.
+-- A motion: { t = seconds in }, cut short with M.cancel. Answers the curves now (one table a motion, filled
+-- again each time), or nil when over. A motion cut short keeps the values of that moment and fades out.
 function M.sample(m)
+	local t, k = m.t, 1
 	if m.cut then
-		local k = 1 - (m.t - m.cut) / M.OUT
+		k = smooth(1 - (t - m.cut) / M.OUT)
 		if k <= 0 then return nil end
-		return m.w0 * smooth(k), 0
+		t = m.cut
+	elseif t >= M.LENGTH then
+		return nil
 	end
-	if m.t >= M.LENGTH then return nil end
-	return M.weights(m.t)
+	local p = m.pose
+	if not p then p = {} m.pose = p end
+	for name, keys in pairs(M.CURVES) do p[name] = M.at(keys, t) * k end
+	if m.cut then p.jab = M.at(M.CURVES.jab, t) end
+	return p
 end
 
 function M.cancel(m)
-	if m.cut then return end
-	m.w0 = M.sample(m) or 0
-	m.cut = m.t
+	if not m.cut then m.cut = m.t end
 end
 
 local function axes(b, v)
@@ -83,7 +124,8 @@ end
 
 -- The arm in the stim pose, in plain numbers. b: world positions s, e, w (shoulder, elbow, wrist) and
 -- neck; world rotations rs, re (shoulder, elbow) and rp (the shoulder's parent); the Helldiver's axes
--- right, fwd, up; hs, he: the elbow's hinge in the shoulder's and the elbow's local axes. j: the jab.
+-- right, fwd, up; hs, he: the elbow's hinge in the shoulder's and the elbow's local axes. j: the jab (below 0
+-- drawn back, over 1 pushed in).
 -- Answers the local rotations of the shoulder, elbow and wrist in the full pose.
 function M.solve(b, j)
 	local a, l = P.length(P.sub(b.e, b.s)), P.length(P.sub(b.w, b.e))
@@ -151,10 +193,11 @@ local function same(a, b)
 	return math.abs(a.x - b.x) + math.abs(a.y - b.y) + math.abs(a.z - b.z) + math.abs(a.w - b.w) < 1e-4
 end
 
--- Bones set last frame go back to the game's pose where they still hold the stim pose: the game leaves
+-- Bones set go back to the game's pose where they still hold the stim pose, after each frame is drawn (and
+-- before the next, should a frame have failed): the game leaves
 -- bones as they were until it animates them again (Eyes of Liberty, 2026-11-20), so a pose set on top of
 -- the last one would pile up.
-function M.restore(world)
+function M.restore(api, world)
 	local U, Q, W = g("Unit"), g("Quaternion"), g("World")
 	for unit, nodes in pairs(written) do
 		if U.alive(unit) then
@@ -165,7 +208,10 @@ function M.restore(world)
 					any = true
 				end
 			end
-			if any and world then W.update_unit(world, unit) end
+			if any and world then
+				W.update_unit(world, unit)
+				for _, u in ipairs(linked(api, unit)) do W.update_unit(world, u) end
+			end
 		end
 	end
 	written = {}
@@ -193,8 +239,27 @@ function M.body_axes(b, hips)
 	return b
 end
 
--- Poses one Helldiver: w how far into the pose, j how far into the jab.
-function M.pose(api, world, unit, w, j)
+-- The turn of a body part, degrees in the Helldiver's axes: turn to the left, tilt to the right, back.
+function M.turned(b, left, right, back)
+	return P.mul(P.axis_angle(b.up, math.rad(left)), P.mul(P.axis_angle(b.fwd, math.rad(right)), P.axis_angle(b.right, math.rad(back))))
+end
+
+-- The bones of the body the hit goes through: each pair shares a turn, half each.
+M.TORSO = { "spine1", "spine3" }
+M.HEAD = { "neck", "head" }
+M.LYING_BODY = 0.35 -- share of the body's turns while lying, where there is ground under them
+
+-- Turns a bone by q in world axes, on top of the game's pose. All of a pass read the pose before it.
+local function turn_bone(U, Q, unit, name, q)
+	if not U.has_node(unit, name) then return end
+	local i = U.node(unit, name)
+	local parent = U.scene_graph_parent(unit, i)
+	if not parent then return end
+	set_local(U, Q, unit, i, P.mul(P.conj(quat(Q, U.world_rotation(unit, parent))), P.mul(q, quat(Q, U.world_rotation(unit, i)))))
+end
+
+-- Poses one Helldiver by the curves p (M.sample).
+function M.pose(api, world, unit, p)
 	local U, Q, W = g("Unit"), g("Quaternion"), g("World")
 	if not (U.alive(unit) and U.has_node(unit, "l_wrist") and U.has_node(unit, "neck")) then return false end
 	W.update_unit(world, unit)
@@ -202,32 +267,40 @@ function M.pose(api, world, unit, w, j)
 	local pi = U.scene_graph_parent(unit, si)
 	local root = U.world_rotation(unit, 0)
 	local b = {
-		s = vec(U.world_position(unit, si)), e = vec(U.world_position(unit, ei)), w = vec(U.world_position(unit, wi)),
 		neck = vec(U.world_position(unit, U.node(unit, "neck"))),
-		rs = quat(Q, U.world_rotation(unit, si)), re = quat(Q, U.world_rotation(unit, ei)),
-		rp = pi and quat(Q, U.world_rotation(unit, pi)) or P.IDENTITY,
 		right = vec(Q.right(root)), fwd = vec(Q.forward(root)), up = vec(Q.up(root)),
 	}
+	local up = b.up
 	M.body_axes(b, U.has_node(unit, "hips") and vec(U.world_position(unit, U.node(unit, "hips"))) or nil)
+	local k = (b.up == up and 1 or M.LYING_BODY) / 2
+	local torso, head = M.turned(b, p.twist * k, p.lean * k, p.bow * k), M.turned(b, p.turn * k, p.tilt * k, p.nod * k)
+	for _, name in ipairs(M.TORSO) do turn_bone(U, Q, unit, name, torso) end
+	for _, name in ipairs(M.HEAD) do turn_bone(U, Q, unit, name, head) end
+	turn_bone(U, Q, unit, "r_shoulder", M.turned(b, 0, 0, p.off * k * 2))
+	W.update_unit(world, unit)
+	b.s, b.e, b.w = vec(U.world_position(unit, si)), vec(U.world_position(unit, ei)), vec(U.world_position(unit, wi))
+	b.neck = vec(U.world_position(unit, U.node(unit, "neck")))
+	b.rs, b.re = quat(Q, U.world_rotation(unit, si)), quat(Q, U.world_rotation(unit, ei))
+	b.rp = pi and quat(Q, U.world_rotation(unit, pi)) or P.IDENTITY
 	local hs, he = M.hinges(b)
 	local cached = hinge_cache[unit]
 	if hs then hinge_cache[unit] = { hs, he } elseif cached then hs, he = cached[1], cached[2] else hs, he = { x = 0, y = 0, z = 1 }, { x = 0, y = 0, z = 1 } end
 	b.hs, b.he = hs, he
-	local ls, le, lw = M.solve(b, j)
+	local ls, le, lw = M.solve(b, p.jab)
 	local now_s, now_e, now_w = quat(Q, U.local_rotation(unit, si)), quat(Q, U.local_rotation(unit, ei)), quat(Q, U.local_rotation(unit, wi))
-	set_local(U, Q, unit, si, P.nlerp(now_s, ls, w))
-	set_local(U, Q, unit, ei, P.nlerp(now_e, le, w))
-	set_local(U, Q, unit, wi, P.nlerp(now_w, lw, w))
-	local curl = P.axis_angle(M.CURL_AXIS, math.rad(M.CURL) * w)
-	for _, f in ipairs(M.FINGERS) do
-		for k = 1, 3 do
-			local name = "l_finger_" .. f .. k
-			if U.has_node(unit, name) then
-				local i = U.node(unit, name)
-				set_local(U, Q, unit, i, P.mul(quat(Q, U.local_rotation(unit, i)), curl))
-			end
-		end
+	set_local(U, Q, unit, si, P.nlerp(now_s, ls, p.upper))
+	set_local(U, Q, unit, ei, P.nlerp(now_e, le, p.fore))
+	set_local(U, Q, unit, wi, P.nlerp(now_w, lw, p.hand))
+	local function curl(name, degrees)
+		if not U.has_node(unit, name) then return end
+		local i = U.node(unit, name)
+		set_local(U, Q, unit, i, P.mul(quat(Q, U.local_rotation(unit, i)), P.axis_angle(M.CURL_AXIS, math.rad(degrees))))
 	end
+	for _, f in ipairs(M.FINGERS) do
+		for n = 1, 3 do curl("l_finger_" .. f .. n, M.CURL * p.hand) end
+	end
+	curl("l_finger_thumb_1", p.thumb * 0.5)
+	curl("l_finger_thumb_2", p.thumb)
 	W.update_unit(world, unit)
 	for _, u in ipairs(linked(api, unit)) do W.update_unit(world, u) end
 	return true
@@ -246,21 +319,25 @@ end
 -- motions: unit -> motion. Runs the pose of each just before the game world's scene update.
 function M.start(api, motions, log)
 	local failed = false
-	obsidian.hook("World", "update_scene", function(original, world, ...)
-		if not failed and (next(motions) ~= nil or next(written) ~= nil) and world == M.game_world() then
-			local ok, err = pcall(function()
-				M.restore(world)
-				for unit, m in pairs(motions) do
-					local w, j = M.sample(m)
-					if w and w > 0.001 then M.pose(api, world, unit, w, j) end
-				end
-			end)
-			if not ok then
-				failed = true
-				log("stim motion stopped: " .. tostring(err))
-			end
+	local function guard(fn)
+		local ok, err = pcall(fn)
+		if not ok then
+			failed = true
+			log("stim motion stopped: " .. tostring(err))
 		end
-		return original(world, ...)
+	end
+	obsidian.hook("World", "update_scene", function(original, world, ...)
+		if failed or (next(motions) == nil and next(written) == nil) or world ~= M.game_world() then return original(world, ...) end
+		guard(function()
+			if next(written) ~= nil then M.restore(api, world) end
+			for unit, m in pairs(motions) do
+				local p = M.sample(m)
+				if p then M.pose(api, world, unit, p) end
+			end
+		end)
+		local a, b, c = original(world, ...)
+		guard(function() M.restore(api, world) end)
+		return a, b, c
 	end)
 end
 

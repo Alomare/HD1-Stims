@@ -8,7 +8,8 @@
 -- to the maximum; a downed Helldiver is brought to GET_UP hitpoints first, which stands them up.
 -- A knockdown, being downed, a reload, a throw, a melee or anything else outside the states in KEEP before
 -- the stab cuts the motion and the sound short and keeps the stim. With none left, the key shows "Out of
--- stims!" over the Helldiver (api.ui.speech, Obsidian API 1.57.0).
+-- stims!" over the Helldiver (api.ui.speech, Obsidian API 1.57.0). Players on controllers have a button
+-- (src/pad.lua), each for the Helldiver they play.
 --
 -- Passive healing: the game heals a Helldiver 2 hitpoints a second (health_decay -2 in the Helldiver's
 -- health_info; the Autoinjector perk, perk_adrenaline, makes it 12), as a negative hitpoints_decay. Unless
@@ -26,6 +27,8 @@
 local stock = obsidian.module("src/stock")
 local sync = obsidian.module("src/sync")
 local anim = obsidian.module("src/anim")
+local pad = obsidian.module("src/pad")
+local sound = obsidian.module("src/sound")
 
 local M = {}
 
@@ -35,9 +38,9 @@ M.BOOST = 4
 M.HEAL = 60
 M.REFRESH = 4      -- seconds after a stim takes effect before another can start: the whole boost
 -- While the motion plays the Helldiver moves as when aiming: the aim speed over the jog speed of the
--- Helldiver's character_info (1.5 / 4), through the mover's velocity_scale (as Obsidian API's speed).
+-- Helldiver's character_info (1.5 / 4), through the mover's velocity_scale (as Obsidian API's speed), up to
+-- anim.FREE.
 M.SLOW = 0.375
-M.SLOW_OFF = 0.15  -- seconds before the end of the motion that the Helldiver moves freely again
 -- The stab of the sound (its low thump, measured in the recording) comes SOUND_LEAD seconds after it
 -- starts: the sound starts that long before anim.STAB, at once when the stab comes sooner.
 M.SOUND_LEAD = 0.52
@@ -93,7 +96,7 @@ M.SLOWED_STATES = { CharacterStateIdle = true, CharacterStateWalk = true, Charac
 	CharacterStateWalkFire = true, CharacterStateAimFire = true, CharacterStateAimWalkFire = true }
 function M.slows(m, state_name)
 	if state_name ~= nil and not M.SLOWED_STATES[state_name] then return false end
-	return not m.cut and m.t < anim.LENGTH - M.SLOW_OFF
+	return not m.cut and m.t < anim.FREE
 end
 
 -- The hitpoints a frame of boost adds: HEAL a second, never past the maximum. Pure, for tests.
@@ -115,10 +118,10 @@ local S = {
 	remote = {},       -- unit -> stims, from other machines
 	seen = {},         -- "<peer>:<id>" -> used, the last count of stims seen
 	sent = nil,
-	empty_at = -100,   -- clock of the last "Out of stims!"
+	empty_at = {},     -- unit -> clock of the last "Out of stims!"
 }
 
-local api, log, player, volume, keep_regen
+local api, log, player, keep_regen
 
 local function state_of(unit)
 	local ch = api.game.master(unit, "character")
@@ -155,8 +158,14 @@ local function heard_from(unit)
 	return dx * dx + dy * dy + dz * dz <= 25 * 25
 end
 
-local function play(gain)
-	if player then pcall(player.play, gain) end
+-- How loud a stim plays now: the SFX slider of the game (src/sound.lua), quieter for other players' stims.
+local function gain(far)
+	local ok, slider = pcall(function() return g("SaveManager"):get("volume_sfx") end)
+	return sound.gain(ok and slider or nil) * (far and sound.FAR_GAIN or 1)
+end
+
+local function play(far)
+	if player then pcall(player.play, gain(far)) end
 end
 
 local function stop_sound()
@@ -206,7 +215,7 @@ local function reset()
 		end
 	end
 	-- Emptied in place: src/anim.lua holds S.motions.
-	for _, t in ipairs({ S.own, S.motions, S.pending, S.boosts, S.stamina_on, S.remote, S.seen, S.since, S.slowed, S.no_regen }) do
+	for _, t in ipairs({ S.own, S.motions, S.pending, S.boosts, S.stamina_on, S.remote, S.seen, S.since, S.slowed, S.no_regen, S.empty_at }) do
 		for k in pairs(t) do t[k] = nil end
 	end
 	S.sent = nil
@@ -234,25 +243,80 @@ local function record_of(unit)
 	return nil
 end
 
--- The key: a stim for this player's Helldiver, when one can start.
-function M.press()
+local function keyboard() return g("KEYBOARD_MOUSE_PAD_NUMBER") end
+
+local function input_of(unit) return api.game.master(unit, "input") end
+
+-- The controllers of the Helldivers this machine plays, as pad numbers (one list, filled again).
+local numbers = {}
+local function controllers()
+	for i = #numbers, 1, -1 do numbers[i] = nil end
+	if not S.mission then return numbers end
+	for _, o in pairs(S.own) do
+		local input = g("Unit").alive(o.unit) and input_of(o.unit)
+		local n = input and input.pad_number
+		if n and n ~= keyboard() then numbers[#numbers + 1] = n end
+	end
+	return numbers
+end
+
+-- The Helldiver of the player who pressed: on the keyboard, the player there, or else the main player.
+local function presser(device)
+	local n = keyboard()
+	if device == "pad" then
+		n = pad.presser(controllers())
+		if n == nil then return nil end
+	end
+	for _, o in pairs(S.own) do
+		local input = g("Unit").alive(o.unit) and input_of(o.unit)
+		if input and input.pad_number == n then return o.unit end
+	end
+	return device ~= "pad" and api.game.my_unit() or nil
+end
+
+-- Whether the Helldiver takes the player's inputs now: not with a menu, the chat or a scene in front. Pure,
+-- for tests.
+function M.listens(input, chat)
+	if chat and chat.active then return false end
+	if not input then return true end
+	if input.has_focus == false or input.character_input_disabled then return false end
+	return not (input.input_data and input.input_data.is_active == false)
+end
+
+-- The key or the controller button: a stim for that player's Helldiver, when one can start.
+function M.press(device)
 	if not api.game.in_mission() then return end
-	local unit = api.game.my_unit()
+	local unit = presser(device)
 	if not unit then return end
+	local st = api.game.state()
+	if not M.listens(input_of(unit), device ~= "pad" and type(st) == "table" and st.text_chat) then return end
 	local _, o = record_of(unit)
 	if not o or S.pending[unit] or not M.refreshed(S.since[unit]) then return end
 	local name, downed, _, dead = state_of(unit)
 	if dead or not M.can_start(name, downed) then return end
 	if o.stock.count <= 0 then
 		local now = os.clock()
-		if now - S.empty_at >= M.EMPTY_GAP and api.ui.speech then
-			S.empty_at = now
+		if now - (S.empty_at[unit] or -100) >= M.EMPTY_GAP and api.ui.speech then
+			S.empty_at[unit] = now
 			api.ui.speech(unit, M.text("stims_out"), 2)
 		end
 		return
 	end
 	S.motions[unit] = { t = 0 }
 	S.pending[unit] = true
+end
+
+-- While the stim button of a controller is held, it does nothing else to a Helldiver who can use a stim.
+local function after_inputs(masters)
+	if not S.mission or type(masters) ~= "table" then return end
+	for unit, ext in pairs(masters) do
+		local input = type(ext) == "table" and ext.state
+		local n = input and input.pad_number
+		if n and n ~= keyboard() then
+			local name, downed = state_of(unit)
+			if M.can_start(name, downed) or M.can_keep(name, downed) then pad.silence(input.output_table, n) end
+		end
+	end
 end
 
 -- Words of the mod in the game language (locales/), English when missing.
@@ -384,7 +448,12 @@ local function frame(dt)
 		if S.mission then reset() S.mission = nil end
 		return
 	end
-	if S.mission ~= st then reset() S.mission = st end
+	if S.mission ~= st then
+		reset()
+		S.mission = st
+		-- The samples at the volume of now, so the first stim doesn't wait for them.
+		if player then pcall(player.warm, gain()) pcall(player.warm, gain(true)) end
+	end
 	refresh(st)
 	for unit, m in pairs(S.motions) do
 		local before = m.t
@@ -394,7 +463,7 @@ local function frame(dt)
 		else
 			if not m.cut and not m.sounded and m.t >= anim.STAB - M.SOUND_LEAD then
 				m.sounded = true
-				if not m.remote then play(volume) elseif heard_from(unit) then play(volume * M.FAR) end
+				if not m.remote then play() elseif heard_from(unit) then play(true) end
 			end
 			if S.pending[unit] then
 				local sname, downed = state_of(unit)
@@ -467,18 +536,14 @@ end
 
 function M.start(env)
 	api, log = env.api, env.log
-	volume = env.volume
 	keep_regen = env.keep_regen
 	if env.allow_downed ~= nil then M.allow_downed = env.allow_downed end
 	if env.status_immunity ~= nil then M.status_immunity = env.status_immunity end
 	if env.max then stock.set_max(env.max) end
-	M.FAR = obsidian.module("src/sound").FAR_GAIN
 	if env.sounds then
-		local made, why = obsidian.module("src/sound").new(env.sounds)
+		local made, why = sound.new(env.sounds)
 		if made then
 			player = made
-			pcall(made.warm, volume)
-			pcall(made.warm, volume * M.FAR)
 		else
 			log("no stim sound: " .. tostring(why))
 		end
@@ -488,9 +553,15 @@ function M.start(env)
 		local ok, err = pcall(frame, rawget(_G, "ENGINE_DT") or 0.016)
 		if not ok then log("stims frame: " .. tostring(err)) end
 	end)
-	obsidian.keybind("stim", function()
-		local ok, err = pcall(M.press)
+	pad.setup(env.pad)
+	obsidian.keybind("stim", function(device)
+		local ok, err = pcall(M.press, device)
 		if not ok then log("stim key: " .. tostring(err)) end
+	end, { pad = function() return pad.poll(controllers()) end })
+	obsidian.hook("InputComponent", "update_masters", function(original, self, masters, ...)
+		local out = original(self, masters, ...)
+		pcall(after_inputs, masters)
+		return out
 	end)
 	obsidian.hook("InventoryComponent", "rpc_give_ammunition", function(original, self, sender, unit, ...)
 		local out = { original(self, sender, unit, ...) }

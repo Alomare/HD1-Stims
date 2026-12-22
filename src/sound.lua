@@ -2,19 +2,21 @@
 -- means a new list of every sound in the game, which only one mod at a time can have. So this one plays
 -- through Windows: winmm waveOut, through LuaJIT's FFI, with an output of its own, so it mixes with the
 -- game and with other mods' sounds (PlaySound, which Custom Crosshair uses, has one sound per process
--- and a new one cuts the last short). It goes past the game's volume settings, so the mod has a volume
--- setting of its own.
+-- and a new one cuts the last short). The game's volume settings don't reach it, so the SFX slider is read
+-- at each stim and applied here. The game has no master volume (lua/menu/menu_screen_options.lua).
 local M = {}
 
 M.HEAD = 44             -- bytes before the samples of a plain WAV
-M.GAIN = 0.6            -- the full sound is as loud as a sound can be
+M.GAIN = 0.3            -- the sound's volume with the SFX slider at 10, of the full sound
 M.NEAR = 25             -- metres: another player's stim is heard within this
-M.FAR_GAIN = 0.45       -- and this loud, of the setting
+M.FAR_GAIN = 0.45       -- and this loud, of an own stim
 
--- The setting (0 to 1) to a share of the full sound: squared, as ears hear loudness on a log scale.
-function M.gain(setting)
-	setting = math.max(0, math.min(1, tonumber(setting) or 0))
-	return M.GAIN * setting * setting
+-- The SFX slider (0 to 10) as a share of the full sound, as the game takes it (Boot.update_volume: 4 dB down
+-- for each step under 10, silent at 0, and 10 when never set).
+function M.gain(slider)
+	slider = tonumber(slider) or 10
+	if slider <= 0 then return 0 end
+	return M.GAIN * 10 ^ (-(10 - math.min(slider, 10)) * 4 / 20)
 end
 
 -- The samples of `wav` (a string) at `volume` (0 to 1) as a string, the header kept. Pure, for tests.
@@ -86,44 +88,47 @@ function M.new(variants)
 	local size = ffi.sizeof("stims_WAVEHDR")
 	local header = ffi.new("stims_WAVEHDR")
 	local prepared = false
-	-- Samples scaled in place in an int16 array, made once per variant and volume step and kept: the
-	-- buffer Windows reads from must live while it plays, and a loop over cdata is fast where string
-	-- work on a second of stereo 48 kHz would hitch a frame.
-	local cache = {} -- "<variant>:<volume step>" -> { buffer, bytes }
-	local function samples(i, step)
-		local key = i .. ":" .. step
-		local got = cache[key]
-		if got then return got end
+	-- Samples scaled in place in an int16 array, made once per variant and volume and kept, KEEP of them:
+	-- the buffer Windows reads from must live while it plays (`playing`), and a loop over cdata is fast
+	-- where string work on a second of stereo 48 kHz would hitch a frame.
+	local KEEP = 4
+	local cache, playing = {}, nil -- list of { buffer, bytes, key }, the last used first
+	local function samples(i, volume)
+		local key = string.format("%d:%.4f", i, volume)
+		for at, got in ipairs(cache) do
+			if got[3] == key then
+				table.insert(cache, 1, table.remove(cache, at))
+				return got
+			end
+		end
 		local wav = variants[i]
 		local bytes = #wav - M.HEAD
 		local n = math.floor(bytes / 2)
 		local buf = ffi.new("int16_t[?]", n)
 		ffi.copy(buf, ffi.cast("const char *", wav) + M.HEAD, n * 2)
-		local k = step / 20
-		if k < 1 then
-			for s = 0, n - 1 do buf[s] = math.floor(buf[s] * k + 0.5) end
+		if volume < 1 then
+			for s = 0, n - 1 do buf[s] = math.floor(buf[s] * volume + 0.5) end
 		end
-		got = { buf, n * 2 }
-		cache[key] = got
+		local got = { buf, n * 2, key }
+		table.insert(cache, 1, got)
+		cache[KEEP + 1] = nil
 		return got
 	end
 	local player = {}
-	local function step_of(volume) return math.floor(math.max(0, math.min(1, volume or 1)) * 20 + 0.5) end
-	-- Makes the samples for a volume ahead, at boot, so the first stim doesn't wait for them.
+	-- Makes the samples for a volume ahead, so the first stim doesn't wait for them.
 	function player.warm(volume)
-		local step = step_of(volume)
-		if step > 0 then for i = 1, #variants do samples(i, step) end end
+		if volume > 0 then for i = 1, #variants do samples(i, math.min(1, volume)) end end
 	end
 	function player.play(volume)
 		local i = math.random(#variants)
-		local step = step_of(volume)
-		if step == 0 then return false end
-		local data = samples(i, step)
+		if volume <= 0 then return false end
+		local data = samples(i, math.min(1, volume))
 		if prepared then
 			winmm.waveOutReset(hwo)
 			winmm.waveOutUnprepareHeader(hwo, header, size)
 			prepared = false
 		end
+		playing = data
 		header.lpData, header.dwBufferLength, header.dwFlags, header.dwLoops = ffi.cast("char *", data[1]), data[2], 0, 0
 		if winmm.waveOutPrepareHeader(hwo, header, size) ~= 0 then return false end
 		prepared = true

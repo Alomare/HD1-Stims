@@ -31,7 +31,7 @@ function yes(v, what)
 	if not v then error((what or "condition") .. " is false", 2) end
 end
 
-for _, file in ipairs({ "tests/test_stock.lua", "tests/test_anim.lua", "tests/test_hud.lua", "tests/test_misc.lua" }) do
+for _, file in ipairs({ "tests/test_stock.lua", "tests/test_anim.lua", "tests/test_hud.lua", "tests/test_misc.lua", "tests/test_pad.lua", "tests/test_text.lua" }) do
 	local tests = dofile(file)
 	for _, t in ipairs(tests) do test(file .. " " .. t[1], t[2]) end
 end

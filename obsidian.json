@@ -6,7 +6,12 @@
     "en": "Stims"
   },
   "description": {
-    "en": "Adds the stims from Helldivers 2, adapted to Helldivers 1 mechanics. Can stim while prone or downed."
+    "en": "Adds the stims from Helldivers 2, adapted to Helldivers 1 mechanics. Can stim while prone or downed.",
+    "pt-BR": "Adiciona os estimulantes de Helldivers 2, adaptados às mecânicas de Helldivers 1. Dá para usar deitado ou abatido.",
+    "zh-CN": "加入绝地潜兵2的治疗针，并配合绝地潜兵1的玩法。趴下或倒地时也能使用。",
+    "fr": "Ajoute les stimulants d'Helldivers 2, adaptés aux mécaniques d'Helldivers 1. Utilisables à plat ventre ou à terre.",
+    "es": "Añade los estimulantes de Helldivers 2, adaptados a las mecánicas de Helldivers 1. Se pueden usar cuerpo a tierra o abatido.",
+    "ru": "Добавляет стимуляторы из Helldivers 2, приспособленные к механике Helldivers 1. Их можно применять лёжа или когда сбили с ног."
   },
   "authors": [
     "Alomare"
@@ -22,6 +27,7 @@
     "src/sync.lua",
     "src/anim.lua",
     "src/pose.lua",
+    "src/pad.lua",
     "src/hud.lua",
     "src/hud_layout.lua",
     "src/sound.lua",
@@ -77,10 +83,20 @@
       "max": 4,
       "step": 1,
       "label": {
-        "en": "Maximum stim count"
+        "en": "Maximum stim count",
+        "pt-BR": "Máximo de estimulantes",
+        "zh-CN": "治疗针数量上限",
+        "fr": "Nombre maximal de stimulants",
+        "es": "Máximo de estimulantes",
+        "ru": "Максимум стимуляторов"
       },
       "description": {
-        "en": "Stims each Helldiver can carry, and starts each drop and respawn with."
+        "en": "Stims each Helldiver can carry, and starts each drop and respawn with.",
+        "pt-BR": "Quantos estimulantes cada Helldiver pode carregar e com quantos começa cada queda e cada retorno.",
+        "zh-CN": "每名绝地潜兵可携带的治疗针数量，每次空降和重新加入时都会补满。",
+        "fr": "Nombre de stimulants que chaque Helldiver peut porter, et dont il dispose à chaque largage et à chaque retour.",
+        "es": "Estimulantes que puede llevar cada Helldiver y con los que empieza cada descenso y cada regreso.",
+        "ru": "Сколько стимуляторов может нести каждый Адский Десантник и сколько их есть при каждой высадке и возвращении."
       }
     },
     {
@@ -88,10 +104,20 @@
       "type": "toggle",
       "default": false,
       "label": {
-        "en": "Preserve passive healing"
+        "en": "Preserve passive healing",
+        "pt-BR": "Manter a cura passiva",
+        "zh-CN": "保留自动恢复",
+        "fr": "Conserver les soins passifs",
+        "es": "Conservar la curación pasiva",
+        "ru": "Сохранить пассивное лечение"
       },
       "description": {
-        "en": "Keeps the slow health regeneration of the game. Off by default, so health comes back only through stims and other healing. The extra regeneration of the Autoinjector perk stays either way."
+        "en": "Keeps the slow health regeneration of the game. Off by default, so health comes back only through stims and other healing. The extra regeneration of the Autoinjector perk stays either way.",
+        "pt-BR": "Mantém a regeneração lenta de vida do jogo. Desligado por padrão: a vida só volta com estimulantes e outras curas. A regeneração extra do benefício Autoinjetor fica de qualquer forma.",
+        "zh-CN": "保留游戏原有的缓慢生命恢复。默认关闭，生命只能通过治疗针和其他治疗恢复。自动注射器技能的额外恢复始终保留。",
+        "fr": "Conserve la lente régénération de santé du jeu. Désactivé par défaut : la santé ne revient que par les stimulants et les autres soins. La régénération supplémentaire de l'atout Auto-injecteur reste dans tous les cas.",
+        "es": "Conserva la lenta regeneración de salud del juego. Desactivado por defecto: la salud solo vuelve con estimulantes y otras curaciones. La regeneración adicional del beneficio Autoinyector se mantiene siempre.",
+        "ru": "Сохраняет медленное восстановление здоровья из игры. По умолчанию отключено: здоровье возвращают только стимуляторы и другое лечение. Дополнительное восстановление от навыка «Автоинъектор» остаётся в любом случае."
       }
     },
     {
@@ -99,10 +125,20 @@
       "type": "toggle",
       "default": true,
       "label": {
-        "en": "Status effect immunity"
+        "en": "Status effect immunity",
+        "pt-BR": "Imunidade a efeitos",
+        "zh-CN": "异常状态免疫",
+        "fr": "Immunité aux effets",
+        "es": "Inmunidad a efectos",
+        "ru": "Защита от эффектов"
       },
       "description": {
-        "en": "While a stim lasts, the Helldiver takes no status effects such as fire, poison, stun, slow or confusion, and the stim clears the ones already on. Slows from water, snow and carried objectives stay."
+        "en": "While a stim lasts, the Helldiver takes no status effects such as fire, poison, stun, slow or confusion, and the stim clears the ones already on. Slows from water, snow and carried objectives stay.",
+        "pt-BR": "Enquanto o estimulante dura, o Helldiver não sofre efeitos como fogo, veneno, atordoamento, lentidão ou confusão, e o estimulante remove os que já estavam ativos. A lentidão por água, neve e objetivos carregados continua.",
+        "zh-CN": "治疗针生效期间，绝地潜兵不会受到燃烧、中毒、晕眩、减速、迷惑等状态影响，已有的状态也会被清除。水域、雪地和携带目标造成的减速仍然有效。",
+        "fr": "Tant qu'un stimulant agit, le Helldiver ne subit aucun effet comme le feu, le poison, l'étourdissement, le ralentissement ou la confusion, et le stimulant retire ceux déjà présents. L'eau, la neige et les objectifs portés ralentissent toujours.",
+        "es": "Mientras dura un estimulante, el Helldiver no sufre efectos como fuego, veneno, aturdimiento, ralentización o confusión, y el estimulante elimina los que ya tenía. El agua, la nieve y los objetivos que se cargan siguen ralentizando.",
+        "ru": "Пока действует стимулятор, на Адского Десантника не действуют огонь, яд, оглушение, замедление и замешательство, а уже полученные эффекты снимаются. Вода, снег и переносимые предметы задания по-прежнему замедляют."
       }
     },
     {
@@ -110,25 +146,110 @@
       "type": "toggle",
       "default": true,
       "label": {
-        "en": "Allow downed stim"
+        "en": "Allow downed stim",
+        "pt-BR": "Permitir uso abatido",
+        "zh-CN": "允许倒地时使用",
+        "fr": "Autoriser à terre",
+        "es": "Permitir uso abatido",
+        "ru": "Применение после падения"
       },
       "description": {
-        "en": "A downed Helldiver can use a stim to get back up and heal."
+        "en": "A downed Helldiver can use a stim to get back up and heal.",
+        "pt-BR": "Um Helldiver abatido pode usar um estimulante para se levantar e se curar.",
+        "zh-CN": "倒地的绝地潜兵可以使用治疗针起身并恢复生命。",
+        "fr": "Un Helldiver à terre peut utiliser un stimulant pour se relever et se soigner.",
+        "es": "Un Helldiver abatido puede usar un estimulante para levantarse y curarse.",
+        "ru": "Адский Десантник, которого сбили с ног, может применить стимулятор, чтобы подняться и вылечиться."
       }
     },
     {
-      "id": "volume",
-      "type": "number",
-      "default": 0.7,
-      "min": 0,
-      "max": 1,
-      "step": 0.05,
+      "id": "stim_pad",
+      "type": "choice",
+      "default": "dpad_up",
       "scope": "client",
+      "choices": [
+        {
+          "id": "dpad_up",
+          "label": {
+            "en": "D-pad Up",
+            "pt-BR": "Direcional para cima",
+            "zh-CN": "十字键上",
+            "fr": "Croix directionnelle haut",
+            "es": "Cruceta arriba",
+            "ru": "Крестовина вверх"
+          }
+        },
+        {
+          "id": "dpad_down",
+          "label": {
+            "en": "D-pad Down",
+            "pt-BR": "Direcional para baixo",
+            "zh-CN": "十字键下",
+            "fr": "Croix directionnelle bas",
+            "es": "Cruceta abajo",
+            "ru": "Крестовина вниз"
+          }
+        },
+        {
+          "id": "dpad_left",
+          "label": {
+            "en": "D-pad Left",
+            "pt-BR": "Direcional para a esquerda",
+            "zh-CN": "十字键左",
+            "fr": "Croix directionnelle gauche",
+            "es": "Cruceta izquierda",
+            "ru": "Крестовина влево"
+          }
+        },
+        {
+          "id": "dpad_right",
+          "label": {
+            "en": "D-pad Right",
+            "pt-BR": "Direcional para a direita",
+            "zh-CN": "十字键右",
+            "fr": "Croix directionnelle droite",
+            "es": "Cruceta derecha",
+            "ru": "Крестовина вправо"
+          }
+        },
+        {
+          "id": "r3",
+          "label": {
+            "en": "Right stick pressed in (R3)",
+            "pt-BR": "Analógico direito pressionado (R3)",
+            "zh-CN": "按下右摇杆 (R3)",
+            "fr": "Stick droit enfoncé (R3)",
+            "es": "Stick derecho pulsado (R3)",
+            "ru": "Нажатый правый стик (R3)"
+          }
+        },
+        {
+          "id": "off",
+          "label": {
+            "en": "Off",
+            "pt-BR": "Desligado",
+            "zh-CN": "关闭",
+            "fr": "Désactivé",
+            "es": "Desactivado",
+            "ru": "Выкл."
+          }
+        }
+      ],
       "label": {
-        "en": "Stim sound volume"
+        "en": "Use a stim (controller)",
+        "pt-BR": "Usar um estimulante (controle)",
+        "zh-CN": "使用治疗针（控制器）",
+        "fr": "Utiliser un stimulant (manette)",
+        "es": "Usar un estimulante (mando)",
+        "ru": "Применить стимулятор (контроллер)"
       },
       "description": {
-        "en": "How loud the stim sound plays. Other players' stims nearby play quieter."
+        "en": "The controller button that uses a stim. In a mission it replaces the action the game has on the same button: D-pad Up no longer calls out \"Yes\". Stratagem input keeps the D-pad.",
+        "pt-BR": "O botão do controle que usa um estimulante. Na missão, substitui a ação que o jogo tem no mesmo botão: o direcional para cima deixa de dizer \"Sim\". A inserção de estratégias continua no direcional.",
+        "zh-CN": "使用治疗针的控制器按键。在任务中，它会取代游戏在同一按键上的动作：十字键上不再说出“是”。输入战略配备时仍使用十字键。",
+        "fr": "Le bouton de la manette qui utilise un stimulant. En mission, il remplace l'action du jeu sur le même bouton : la croix directionnelle haut ne dit plus « Oui ». La saisie des stratagèmes garde la croix directionnelle.",
+        "es": "El botón del mando que usa un estimulante. En una misión sustituye la acción que el juego tiene en el mismo botón: la cruceta arriba ya no dice \"Sí\". La introducción de estratagemas sigue en la cruceta.",
+        "ru": "Кнопка контроллера, которая применяет стимулятор. На задании она заменяет действие игры на той же кнопке: крестовина вверх больше не говорит «Да». Ввод стратагем по-прежнему на крестовине."
       }
     }
   ],
@@ -136,8 +257,14 @@
     {
       "id": "stim",
       "default": "v",
+      "pad": "stim_pad",
       "label": {
-        "en": "Use a stim"
+        "en": "Use a stim",
+        "pt-BR": "Usar um estimulante",
+        "zh-CN": "使用治疗针",
+        "fr": "Utiliser un stimulant",
+        "es": "Usar un estimulante",
+        "ru": "Применить стимулятор"
       }
     }
   ],

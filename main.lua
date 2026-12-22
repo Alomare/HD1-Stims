@@ -28,7 +28,7 @@ local hud = obsidian.module("src/hud")
 stim.start({
 	api = api,
 	log = obsidian.log,
-	volume = obsidian.module("src/sound").gain(obsidian.settings.get("volume")),
+	pad = obsidian.settings.get("stim_pad"),
 	sounds = obsidian.module("src/sounds"),
 	keep_regen = obsidian.settings.get("preserve_passive_healing") == true,
 	allow_downed = obsidian.settings.get("allow_downed_stim") ~= false,
