@@ -7,7 +7,7 @@
 local M = {}
 
 M.HEAD = 44             -- bytes before the samples of a plain WAV
-M.GAIN = 0.3            -- the sound's volume with the SFX slider at 10, of the full sound
+M.GAIN = 0.212          -- the sound's volume with the SFX slider at 10, of the full sound
 M.NEAR = 25             -- metres: another player's stim is heard within this
 M.FAR_GAIN = 0.45       -- and this loud, of an own stim
 

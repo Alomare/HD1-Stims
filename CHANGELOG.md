@@ -8,6 +8,7 @@ New, changed, fixed or removed features, one line each, brief and direct. The se
 - New: The options are translated to Brazilian Portuguese, Simplified Chinese, French, Spanish and Russian.
 - Changed: The stim motion has more steps: the fist draws back, the hit knocks the head and shoulders aside, the thumb pushes the plunger, and the arm eases back down.
 - Changed: The stim sound follows the SFX volume of the game.
+- Changed: The stim sound is 3 dB quieter.
 - Fixed: "Out of stims!" shows every character in Chinese.
 - Removed: Stim sound volume option.
 
