@@ -283,13 +283,32 @@ function M.listens(input, chat)
 	return not (input.input_data and input.input_data.is_active == false)
 end
 
+-- Whether a pause or a menu keeps the player on pad `n` from the mission. The Helldiver learns of the menu
+-- (has_focus) on the next frame that runs, which a pause holds back. Pure, for tests.
+function M.menu_over(st, n, paused)
+	if paused then return true end
+	local screen = type(st) == "table" and st.active_screen
+	if not screen then return false end
+	return screen.user_pad_number == nil or n == nil or screen.user_pad_number == n
+end
+
+local function paused() return g("PAUSED") == true end
+
+-- The seconds of a frame: none while paused, the game's in slow motion. Pure, for tests.
+function M.step(engine_dt, game_dt, held)
+	if held then return 0 end
+	return game_dt or engine_dt or 0.016
+end
+
 -- The key or the controller button: a stim for that player's Helldiver, when one can start.
 function M.press(device)
 	if not api.game.in_mission() then return end
 	local unit = presser(device)
 	if not unit then return end
 	local st = api.game.state()
-	if not M.listens(input_of(unit), device ~= "pad" and type(st) == "table" and st.text_chat) then return end
+	local input = input_of(unit)
+	if M.menu_over(st, input and input.pad_number, paused()) then return end
+	if not M.listens(input, device ~= "pad" and type(st) == "table" and st.text_chat) then return end
 	local _, o = record_of(unit)
 	if not o or S.pending[unit] or not M.refreshed(S.since[unit]) then return end
 	local name, downed, _, dead = state_of(unit)
@@ -513,10 +532,14 @@ function M.count_of(inventory)
 	return stock.START
 end
 
--- How strong the screen edge of this player's Helldiver is now.
-function M.edge_now()
-	local unit = api and api.game.my_unit()
-	return unit and M.edge_strength(S.since[unit]) or 0
+-- How strong the screen edge of a Helldiver is on a HUD now. The HUD of the game is everybody's, and shows the
+-- edge of the main player only; any other HUD is the view of one player (split screen).
+function M.edge_of(unit, hud)
+	local t = S.since[unit]
+	if not t then return 0 end
+	local st = api.game.state()
+	if type(st) == "table" and st.hud == hud and unit ~= api.game.my_unit() then return 0 end
+	return M.edge_strength(t)
 end
 
 -- An ammo box: REFILL more for the Helldiver it went to, when this machine plays it.
@@ -550,7 +573,7 @@ function M.start(env)
 	end
 	anim.start(api, S.motions, log)
 	obsidian.on_frame(function()
-		local ok, err = pcall(frame, rawget(_G, "ENGINE_DT") or 0.016)
+		local ok, err = pcall(frame, M.step(g("ENGINE_DT"), g("GAME_DT"), paused()))
 		if not ok then log("stims frame: " .. tostring(err)) end
 	end)
 	pad.setup(env.pad)

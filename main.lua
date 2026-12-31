@@ -35,7 +35,7 @@ stim.start({
 	status_immunity = obsidian.settings.get("status_immunity") ~= false,
 	max = obsidian.settings.get("max_stims"),
 })
-hud.start(stim.count_of, obsidian.log, stim.edge_now, obsidian.module("src/stock").MAX)
+hud.start(stim.count_of, obsidian.log, stim.edge_of, obsidian.module("src/stock").MAX)
 
 -- Other mods can read the stims of a Helldiver this machine plays or shows.
 function export.count(unit)

@@ -47,4 +47,42 @@ test("charges grey out from the top, one per stim used", function()
 	near(b[1][3] + b[1][4], 40, 1e-9, "tip to the top")
 end)
 
+-- The mod on a fake of the game's HUD: draws(hud, unit) draws one card and answers the edges it drew.
+local function game()
+	local hooks, drawn = {}, {}
+	local keep = { obsidian.hook, rawget(_G, "Gui"), rawget(_G, "Vector2"), rawget(_G, "Vector3"), rawget(_G, "Color") }
+	obsidian.hook = function(target, method, fn) hooks[target .. "." .. method] = fn end
+	Vector2 = function(x, y) return { x = x, y = y } end
+	Vector3, Color = Vector2, function(a) return a end
+	Gui = { bitmap_uv = function(gui, _, _, _, _, size, alpha) drawn[#drawn + 1] = { gui = gui, w = size.x, alpha = alpha } end }
+	local strength = {}
+	hud.start(function() return 2 end, function(m) error(m) end, function(unit, whole) return strength[unit] or 0 end, 2)
+	local function gui(name, w)
+		local self = { gui = name, screen_resolution = { width = w, height = 100 } }
+		hooks["HdGui.init"](function() end, self, "world", "hud_gui", {})
+		return self
+	end
+	return {
+		strength = strength, gui = gui,
+		card = function(self, unit)
+			for i = #drawn, 1, -1 do drawn[i] = nil end
+			hooks["Hud.draw_hud"](function() end, self, 0.016, unit, "name", 1)
+			return drawn
+		end,
+		done = function() obsidian.hook, Gui, Vector2, Vector3, Color = unpack(keep, 1, 5) end,
+	}
+end
+
+test("the screen edge shows on every state of the card, in the view of the player with the stim", function()
+	local t = game()
+	local one, two = { hd_gui = t.gui("one", 640) }, { hd_gui = t.gui("two", 320) }
+	t.strength.b = 1
+	eq(#t.card(one, "a"), 0, "no stim in the first view")
+	local d = t.card(two, "b")
+	eq(#d, 1, "the second view, with no weapons on the card")
+	eq(d[1].gui, "two")
+	eq(d[1].w, 320, "as large as the view")
+	t.done()
+end)
+
 return T

@@ -2,6 +2,12 @@
 
 New, changed, fixed or removed features, one line each, brief and direct. The section for a release becomes the release notes.
 
+## Next
+
+- Fixed: Stims no longer work in the pause menu, and a stim already running stops with the game while the game is paused.
+- Fixed: The screen edge effect of stims disappeared while the stratagem list or the map was open. Now the effect stays.
+- Fixed: In split screen, the screen edge effect showed in the wrong view. Now each view shows the effect of the player in it.
+
 ## 1.1.0
 
 - New: Controllers can stim, with D-pad Up by default. Every local player stims with the controller they play on, and the button can be changed in the options.

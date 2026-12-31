@@ -47,34 +47,35 @@ function M.bands(count, height, max)
 	return out
 end
 
--- count_of(inventory_state): the stims of the card's player, or nil to draw nothing. edge_of(): how strong
--- the screen edge is now, 0 to 1. max: the most stims a Helldiver carries.
+-- count_of(inventory_state): the stims of the card's player, or nil to draw nothing. edge_of(unit, hud): how
+-- strong the screen edge of this Helldiver is on this HUD, 0 to 1. max: the most stims a Helldiver carries.
 function M.start(count_of, log, edge_of, max)
 	local ours = setmetatable({}, { __mode = "k" }) -- HdGui objects made with the material
-	local seen = { gui = nil, frame = -1 }             -- the HUD gui last seen drawing a card
-	local frames = 0
 
-	-- The edge goes on the gui of the HUD that drew a card in the last frames: a HUD gone with its mission
-	-- is never drawn on.
+	-- The edge goes on the gui that draws the card of the Helldiver, whatever the card shows (the weapons, the
+	-- stratagems, the map): in split screen each view has a gui of the size of the view.
 	local edge_failed = false
-	obsidian.on_frame(function()
-		frames = frames + 1
-		if edge_failed or not edge_of then return end
-		local ok, err = pcall(function()
-			local s = edge_of()
-			local gui = seen.gui
-			if s <= 0.004 or not gui or not ours[gui] or frames - seen.frame > 30 then return end
-			local res = gui.screen_resolution
-			local w, h = res and res.width, res and res.height
-			if not (w and h and w > 0 and h > 0) then return end
-			local V2, V3, C, c = g("Vector2"), g("Vector3"), g("Color"), M.EDGE_COLOR
-			g("Gui").bitmap_uv(gui.gui, "stims_edge", V2(0, 0), V2(1, 1), V3(0, 0, M.EDGE_LAYER), V2(w, h),
-				C(math.floor(M.EDGE_ALPHA * s + 0.5), c[1], c[2], c[3]))
-		end)
-		if not ok then
-			edge_failed = true
-			log("screen edge stopped: " .. tostring(err))
+	local function draw_edge(self, unit)
+		local gui = self.hd_gui
+		if not gui or not ours[gui] then return end
+		local s = edge_of(unit, self)
+		local res = s > 0.004 and gui.screen_resolution
+		local w, h = res and res.width, res and res.height
+		if not (w and h and w > 0 and h > 0) then return end
+		local V2, V3, C, c = g("Vector2"), g("Vector3"), g("Color"), M.EDGE_COLOR
+		g("Gui").bitmap_uv(gui.gui, "stims_edge", V2(0, 0), V2(1, 1), V3(0, 0, M.EDGE_LAYER), V2(w, h),
+			C(math.floor(M.EDGE_ALPHA * s + 0.5), c[1], c[2], c[3]))
+	end
+	obsidian.hook("Hud", "draw_hud", function(original, self, dt, unit, ...)
+		local out = { original(self, dt, unit, ...) }
+		if unit and edge_of and not edge_failed then
+			local ok, err = pcall(draw_edge, self, unit)
+			if not ok then
+				edge_failed = true
+				log("screen edge stopped: " .. tostring(err))
+			end
 		end
+		return unpack(out)
 	end)
 
 	obsidian.hook("HdGui", "init", function(original, self, world, name, materials, ...)
@@ -94,7 +95,6 @@ function M.start(count_of, log, edge_of, max)
 	obsidian.hook("Hud", "draw_inventory", function(original, self, a1, a2, a3, a4, info, inventory, ...)
 		local out = { original(self, a1, a2, a3, a4, info, inventory, ...) }
 		local gui = self.hd_gui
-		if gui and ours[gui] then seen.gui, seen.frame = gui, frames end
 		if not failed and gui and ours[gui] and type(info) == "table" then
 			local ok, err = pcall(function()
 				local count = count_of(inventory)
