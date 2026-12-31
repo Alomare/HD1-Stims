@@ -2,7 +2,7 @@
 
 New, changed, fixed or removed features, one line each, brief and direct. The section for a release becomes the release notes.
 
-## Next
+## 1.1.1
 
 - Fixed: Stims no longer work in the pause menu, and a stim already running stops with the game while the game is paused.
 - Fixed: The screen edge effect of stims disappeared while the stratagem list or the map was open. Now the effect stays.
