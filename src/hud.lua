@@ -91,11 +91,17 @@ function M.start(count_of, log, edge_of, max)
 		return unpack(out)
 	end)
 
+	-- A Helldiver with a stratagem in hand has its icon and name on the card in place of the weapons.
+	local function stratagem_shown(info)
+		local images = info.gui_objects and info.gui_objects.images
+		return images and images.held_stratagem_icon ~= nil
+	end
+
 	local failed = false
 	obsidian.hook("Hud", "draw_inventory", function(original, self, a1, a2, a3, a4, info, inventory, ...)
 		local out = { original(self, a1, a2, a3, a4, info, inventory, ...) }
 		local gui = self.hd_gui
-		if not failed and gui and ours[gui] and type(info) == "table" then
+		if not failed and gui and ours[gui] and type(info) == "table" and not stratagem_shown(info) then
 			local ok, err = pcall(function()
 				local count = count_of(inventory)
 				if not count then return end

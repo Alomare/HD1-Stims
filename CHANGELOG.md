@@ -2,6 +2,10 @@
 
 New, changed, fixed or removed features, one line each, brief and direct. The section for a release becomes the release notes.
 
+## Next
+
+- Fixed: The syringe on the player card stayed visible over the name of a stratagem held in hand. It now hides with the weapons until the stratagem is thrown or put away.
+
 ## 1.1.1
 
 - Fixed: Stims no longer work in the pause menu, and a stim already running stops with the game while the game is paused.

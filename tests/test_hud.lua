@@ -69,6 +69,16 @@ local function game()
 			hooks["Hud.draw_hud"](function() end, self, 0.016, unit, "name", 1)
 			return drawn
 		end,
+		-- The bands of the syringe drawn on a card; held: the game shows a held stratagem in place of the weapons.
+		syringe = function(self, held)
+			local n = 0
+			self.image = function() n = n + 1 end
+			local info = { fade = 1, gui_objects = { images = {} } }
+			hooks["Hud.draw_inventory"](function()
+				info.gui_objects.images.held_stratagem_icon = held and {} or nil
+			end, { hd_gui = self }, 1, 2, 3, 4, info, {})
+			return n
+		end,
 		done = function() obsidian.hook, Gui, Vector2, Vector3, Color = unpack(keep, 1, 5) end,
 	}
 end
@@ -82,6 +92,15 @@ test("the screen edge shows on every state of the card, in the view of the playe
 	eq(#d, 1, "the second view, with no weapons on the card")
 	eq(d[1].gui, "two")
 	eq(d[1].w, 320, "as large as the view")
+	t.done()
+end)
+
+test("the syringe gives way to a held stratagem, as the weapons do", function()
+	local t = game()
+	local gui = t.gui("one", 640)
+	eq(t.syringe(gui, false), 2, "with the weapons")
+	eq(t.syringe(gui, true), 0, "with a stratagem in hand")
+	eq(t.syringe(gui, false), 2, "after the throw")
 	t.done()
 end)
 
